@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Solidgate Onboarding Assistant</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--green:#00c07a;--green-dark:#009960;--black:#0a0a0a;--gray:#737370;--accent:#5b4cf5;--red:#E24B4A}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--black);color:#fff;min-height:100vh;display:flex;flex-direction:column}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:14px 32px;border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;background:var(--black);z-index:10}
+.logo{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;letter-spacing:-0.3px}
+.logo-mark{width:30px;height:30px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.nav-badge{font-size:11px;padding:3px 10px;border-radius:20px;background:rgba(0,192,122,0.12);color:var(--green);border:1px solid rgba(0,192,122,0.2)}
+/* MAIN LAYOUT */
+.layout{display:flex;flex:1;height:calc(100vh - 57px)}
+/* SIDEBAR */
+.sidebar{width:220px;border-right:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;flex-shrink:0;background:rgba(0,0,0,0.2);overflow-y:auto}
+.progress-wrap{padding:14px 14px 10px}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:6px;font-size:10px;font-weight:600;color:var(--gray);letter-spacing:.06em}
+.progress-pct{color:var(--green)!important}
+.progress-bar{height:3px;background:rgba(255,255,255,0.07);border-radius:2px}
+.progress-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s}
+.group-label{font-size:9px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.07em;padding:10px 14px 5px}
+.todo-item{display:flex;align-items:flex-start;gap:7px;padding:5px 14px;cursor:pointer;transition:background .12s}
+.todo-item:hover{background:rgba(255,255,255,0.04)}
+.todo-check{width:14px;height:14px;border-radius:3px;border:1.5px solid rgba(255,255,255,0.2);background:transparent;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--green);transition:all .15s}
+.todo-check.done{border-color:rgba(0,192,122,0.8);background:rgba(0,192,122,0.15)}
+.todo-text{font-size:11px;color:rgba(255,255,255,0.72);line-height:1.4;transition:all .15s}
+.todo-text.done{color:rgba(255,255,255,0.28);text-decoration:line-through}
+.custom-section{padding:8px 14px 14px}
+.custom-input-row{display:flex;gap:5px;margin-top:6px}
+.custom-input{flex:1;padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#fff;font-size:11px;outline:none}
+.custom-input:focus{border-color:rgba(0,192,122,0.4)}
+.add-btn{padding:5px 8px;border-radius:6px;border:none;background:rgba(0,192,122,0.15);color:var(--green);font-size:14px;cursor:pointer;font-weight:700}
+/* CHAT */
+.chat-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-header{padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.agent-info{display:flex;align-items:center;gap:10px}
+.agent-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--accent));display:flex;align-items:center;justify-content:center;font-size:15px}
+.agent-name{font-size:13px;font-weight:600}
+.agent-online{font-size:10px;color:var(--green);display:flex;align-items:center;gap:3px}
+.agent-online::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.progress-btn{padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:rgba(255,255,255,0.5);font-size:11px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .15s;display:none}
+.messages{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.08) transparent}
+.messages::-webkit-scrollbar{width:3px}
+.messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:2px}
+.msg{display:flex;animation:fadeIn .2s ease}
+.msg.user{justify-content:flex-end}
+.bubble{max-width:82%;padding:9px 13px;font-size:13px;line-height:1.6;white-space:pre-wrap;border-radius:16px 16px 16px 4px}
+.bubble.bot{background:rgba(255,255,255,0.07);color:#fff}
+.bubble.user{background:var(--green);color:var(--black);border-radius:16px 16px 4px 16px;font-weight:500}
+.typing{display:flex;gap:4px;padding:9px 13px;background:rgba(255,255,255,0.07);border-radius:16px 16px 16px 4px;width:fit-content}
+.typing span{width:5px;height:5px;border-radius:50%;background:var(--gray);animation:bounce 1s infinite}
+.typing span:nth-child(2){animation-delay:.18s}
+.typing span:nth-child(3){animation-delay:.36s}
+.chips{padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:5px}
+.chip{padding:5px 11px;border-radius:20px;font-size:11px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:rgba(255,255,255,0.55);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.actions{padding:6px 20px;display:flex;gap:6px;border-top:1px solid rgba(255,255,255,0.07)}
+.action-btn{flex:1;padding:7px;border-radius:8px;border:1px dashed rgba(255,255,255,0.11);background:transparent;color:rgba(255,255,255,0.45);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:all .15s}
+.action-btn:hover{border-color:var(--green);color:var(--green)}
+.input-row{padding:8px 20px 16px;display:flex;gap:8px}
+.chat-inp{flex:1;padding:10px 13px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;font-size:13px;outline:none;transition:border-color .15s}
+.chat-inp:focus{border-color:rgba(0,192,122,0.4)}
+.chat-inp::placeholder{color:rgba(255,255,255,0.22)}
+.send-btn{padding:10px 18px;border-radius:10px;border:none;background:var(--green);color:var(--black);font-size:15px;font-weight:700;cursor:pointer;transition:background .15s}
+.send-btn:hover{background:var(--green-dark)}
+.send-btn:disabled{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.2);cursor:default}
+/* MODALS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#141414;border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:80vh;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);border-bottom:none}
+.modal-handle{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.12);margin:12px auto 0}
+.modal-hdr{padding:14px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:14px;font-weight:600}
+.modal-close{background:none;border:none;color:rgba(255,255,255,0.4);font-size:18px;cursor:pointer}
+.modal-body{padding:0 20px 28px}
+.mac-progress{height:3px;background:rgba(255,255,255,0.08);border-radius:2px;margin-bottom:14px}
+.mac-fill{height:100%;background:var(--green);border-radius:2px;transition:width .3s}
+.mac-step-label{font-size:10px;color:rgba(255,255,255,0.3);margin-bottom:12px}
+.mac-item{display:flex;gap:10px;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);margin-bottom:6px;align-items:flex-start}
+.mac-num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.mac-text{font-size:12px;color:rgba(255,255,255,0.8);line-height:1.55}
+.nav-btns{display:flex;gap:8px;margin-top:14px}
+.nav-back{flex:1;padding:9px;border-radius:9px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:rgba(255,255,255,0.5);font-size:12px;cursor:pointer}
+.nav-next{flex:2;padding:9px;border-radius:9px;border:none;background:var(--green);color:var(--black);font-size:12px;font-weight:600;cursor:pointer}
+.nav-back:disabled{opacity:.3;cursor:default}
+.lic-cat{font-size:9px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
+.lic-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);cursor:pointer;margin-bottom:5px;transition:all .15s}
+.lic-item:hover{border-color:rgba(0,192,122,0.3);background:rgba(0,192,122,0.05)}
+.lic-name{font-size:13px;font-weight:500}
+.lic-desc{font-size:11px;color:var(--gray);margin-top:1px}
+.form-lbl{display:block;font-size:11px;color:rgba(255,255,255,0.45);margin-bottom:4px}
+.form-inp{width:100%;padding:8px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;font-size:13px;outline:none;box-sizing:border-box;margin-bottom:12px}
+.form-inp:focus{border-color:rgba(0,192,122,0.4)}
+.success-view{text-align:center;padding:24px 0}
+@media(max-width:600px){.sidebar{display:none}.layout{height:calc(100vh - 57px)}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="6" fill="#0a0a0a"/>
+        <path d="M5.5 8.5L7.5 10.5L11 6.5" stroke="#00c07a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    Solidgate
+  </div>
+  <div class="nav-badge">Onboarding Assistant</div>
+</nav>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>ПРОГРЕС</span>
+        <span class="progress-pct" id="pct-label">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="group-label">День 1–2</div>
+    <div class="todo-item" onclick="toggleTodo('slack')">
+      <div class="todo-check" id="chk-slack"></div>
+      <div class="todo-text" id="txt-slack">Встановити Slack</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('vpn')">
+      <div class="todo-check" id="chk-vpn"></div>
+      <div class="todo-text" id="txt-vpn">Встановити VPN</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('bitwarden')">
+      <div class="todo-check" id="chk-bitwarden"></div>
+      <div class="todo-text" id="txt-bitwarden">Налаштувати Bitwarden</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('zoho')">
+      <div class="todo-check" id="chk-zoho"></div>
+      <div class="todo-text" id="txt-zoho">Активувати Zoho People</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('macbook')">
+      <div class="todo-check" id="chk-macbook"></div>
+      <div class="todo-text" id="txt-macbook">Налаштувати MacBook</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('1on1')">
+      <div class="todo-check" id="chk-1on1"></div>
+      <div class="todo-text" id="txt-1on1">1-on-1 з менеджером</div>
+    </div>
+
+    <div class="group-label">Тиждень 1</div>
+    <div class="todo-item" onclick="toggleTodo('security')">
+      <div class="todo-check" id="chk-security"></div>
+      <div class="todo-text" id="txt-security">Security Training</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('team-read')">
+      <div class="todo-check" id="chk-team-read"></div>
+      <div class="todo-text" id="txt-team-read">Team Structure & процеси</div>
+    </div>
+
+    <div class="group-label">Місяць 1</div>
+    <div class="todo-item" onclick="toggleTodo('payments')">
+      <div class="todo-check" id="chk-payments"></div>
+      <div class="todo-text" id="txt-payments">Payments School</div>
+    </div>
+    <div class="todo-item" onclick="toggleTodo('pay-test')">
+      <div class="todo-check" id="chk-pay-test"></div>
+      <div class="todo-text" id="txt-pay-test">Payments Test 85%+</div>
+    </div>
+
+    <div class="group-label">Half-Probation</div>
+    <div class="todo-item" onclick="toggleTodo('checkpoint')">
+      <div class="todo-check" id="chk-checkpoint"></div>
+      <div class="todo-text" id="txt-checkpoint">Checkpoint форма</div>
+    </div>
+
+    <div class="custom-section">
+      <div class="group-label" style="padding:0 0 5px">Від менеджера</div>
+      <div id="custom-todos"></div>
+      <div class="custom-input-row">
+        <input class="custom-input" id="new-task" placeholder="+ задача" onkeydown="if(event.key==='Enter')addCustomTodo()"/>
+        <button class="add-btn" onclick="addCustomTodo()">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="agent-info">
+        <div class="agent-avatar">🤖</div>
+        <div>
+          <div class="agent-name">Solidgate Assistant</div>
+          <div class="agent-online">Онлайн</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="chips" id="chips">
+      <button class="chip" onclick="sendMsg('Що робити в перший день?')">Що робити в перший день?</button>
+      <button class="chip" onclick="sendMsg('Як налаштувати MacBook?')">Як налаштувати MacBook?</button>
+      <button class="chip" onclick="sendMsg('Де знайти VPN?')">Де знайти VPN?</button>
+      <button class="chip" onclick="sendMsg('Коли Security Training?')">Коли Security Training?</button>
+    </div>
+
+    <div class="actions">
+      <button class="action-btn" onclick="openModal('macbook-modal')">💻 MacBook Setup</button>
+      <button class="action-btn" onclick="openModal('license-modal')">🔑 Запросити ліцензію</button>
+    </div>
+    <div class="input-row">
+      <input class="chat-inp" id="chat-input" placeholder="Напиши повідомлення..." onkeydown="if(event.key==='Enter')sendMsg()"/>
+      <button class="send-btn" id="send-btn" onclick="sendMsg()">→</button>
+    </div>
+  </div>
+</div>
+
+<!-- MACBOOK MODAL -->
+<div class="overlay" id="macbook-modal" style="display:none" onclick="if(event.target===this)closeModal('macbook-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title" id="mac-title"></div>
+      <button class="modal-close" onclick="closeModal('macbook-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="mac-body"></div>
+  </div>
+</div>
+
+<!-- LICENSE MODAL -->
+<div class="overlay" id="license-modal" style="display:none" onclick="if(event.target===this)closeModal('license-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title" id="lic-title">Вибери ліцензію</div>
+      <button class="modal-close" onclick="closeModal('license-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="lic-body"></div>
+  </div>
+</div>
+
+<script>
+var CLOUD_ID = "6ca31857-9380-4af7-989e-3148b00934fb";
+var msgs = [];
+var isThinking = false;
+var todos = {};
+var customTodos = [];
+
+var TODOS = [
+  {id:"slack",group:"day1",label:"Встановити Slack",deadline:"День 1"},
+  {id:"vpn",group:"day1",label:"Встановити VPN",deadline:"День 1"},
+  {id:"bitwarden",group:"day1",label:"Налаштувати Bitwarden",deadline:"День 1"},
+  {id:"zoho",group:"day1",label:"Активувати Zoho People",deadline:"День 1"},
+  {id:"macbook",group:"day1",label:"Налаштувати MacBook",deadline:"День 1"},
+  {id:"1on1",group:"day1",label:"1-on-1 з менеджером",deadline:"День 1-2"},
+  {id:"security",group:"week1",label:"Security Training",deadline:"Тиждень 1"},
+  {id:"team-read",group:"week1",label:"Team Structure та процеси",deadline:"Тиждень 1"},
+  {id:"payments",group:"month1",label:"Payments School",deadline:"Місяць 1"},
+  {id:"pay-test",group:"month1",label:"Payments Test 85%+",deadline:"Місяць 1"},
+  {id:"checkpoint",group:"half",label:"Checkpoint форма",deadline:"1.5 місяці"}
+];
+
+var LICENSES = [
+  {id:"jetbrains",name:"JetBrains",cat:"Development Tools",desc:"IDE для розробки"},
+  {id:"cursor",name:"Cursor",cat:"Development Tools",desc:"AI IDE"},
+  {id:"windsurf",name:"Windsurf",cat:"Development Tools",desc:"AI IDE"},
+  {id:"office365",name:"Microsoft 365",cat:"Productivity",desc:"Email / Office"},
+  {id:"lucid",name:"Lucid",cat:"Productivity",desc:"Діаграми"},
+  {id:"bluedot",name:"Bluedot",cat:"Productivity",desc:"Meeting Notes"},
+  {id:"adobe",name:"Adobe Creative Suite",cat:"Design",desc:"Creative Suite"},
+  {id:"claude",name:"Claude (Anthropic)",cat:"AI Tools",desc:"AI-асистент"}
+];
+
+var MAC_STEPS = [
+  {emoji:"🔄",title:"JumpCloud — встановити пароль",items:["Перевір корпоративний email — лист від JumpCloud.","Натисни Set Up Account та створи надійний пароль.","Натисни Register, увійди в JumpCloud user portal."]},
+  {emoji:"🛡️",title:"Налаштувати 2FA",items:["В portal натисни Begin Setup.","Встанови Google Authenticator на телефон.","Відскануй QR-код та підтверди."]},
+  {emoji:"🔐",title:"MDM enrollment",items:["Увімкни MacBook, підключись до Wi-Fi.","Офіс: Guest_5gz / WelcomeGuest24.","Натисни Enroll, Continue, введи JumpCloud credentials.","Зачекай ~5 хв — додатки встановляться автоматично."]},
+  {emoji:"🍏",title:"Corporate Apple ID",items:["Ввімкни FileVault (обов'язково).","Apple ID логін і пароль — в корпоративному email.","Змінити пароль на business.apple.com або при першому вході."]}
+];
+
+var SYSTEM = "You are a friendly onboarding assistant for Solidgate — a fintech company building payment infrastructure. Help new employees navigate their first days. Be concise, warm, helpful. Use Ukrainian or English based on user language. For license requests say to use the Request License button. For MacBook setup say to use the MacBook Setup button.\n\nDay 1: Install Slack, VPN/OpenVPN, Bitwarden, Zoho People (check email for invite), set up MacBook via JumpCloud MDM, 1-on-1 with manager.\nWeek 1: Security Awareness Training (mandatory), read Team Structure, Corporate Benefits, OKRs.\nMonth 1: Payments School on strum.education, Payments Test min 85%.\n1.5 months: checkpoint form via Zoho, meeting with HR Partner.\nProbation end: Self-Review form, Probation Review meeting, get Solidgate Coins.\nMacBook: JumpCloud email invite, set password, 2FA with Google Authenticator, MDM enrollment (office WiFi: Guest_5gz / WelcomeGuest24), wait 5 min, FileVault, corporate Apple ID.\nLicenses: JetBrains, Cursor, Windsurf, Microsoft 365, Lucid, Bluedot, Adobe, Claude.\nHelp Desk: https://solidgate.atlassian.net/servicedesk";
+
+// ── INIT ──────────────────────────────────────────
+window.onload = function() {
+  addBotMsg("Привіт! 👋 Я твій помічник з онбордингу в Solidgate.\n\nЗапитуй про перші кроки, інструменти або скористайся кнопками нижче.");
+  updateProgress();
+};
+
+// ── CHAT ──────────────────────────────────────────
+function addBotMsg(text) {
+  msgs.push({role:"assistant", content:text});
+  var el = document.createElement("div");
+  el.className = "msg";
+  el.innerHTML = '<div class="bubble bot">' + escHtml(text) + '</div>';
+  document.getElementById("messages").appendChild(el);
+  if (msgs.length > 2) document.getElementById("chips").style.display = "none";
+  el.scrollIntoView({behavior:"smooth"});
+}
+
+function addUserMsg(text) {
+  msgs.push({role:"user", content:text});
+  var el = document.createElement("div");
+  el.className = "msg user";
+  el.innerHTML = '<div class="bubble user">' + escHtml(text) + '</div>';
+  document.getElementById("messages").appendChild(el);
+  document.getElementById("chips").style.display = "none";
+  el.scrollIntoView({behavior:"smooth"});
+}
+
+function showTyping() {
+  var el = document.createElement("div");
+  el.className = "msg"; el.id = "typing";
+  el.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  document.getElementById("messages").appendChild(el);
+  el.scrollIntoView({behavior:"smooth"});
+}
+
+function hideTyping() { var t = document.getElementById("typing"); if(t) t.remove(); }
+
+async function sendMsg(text) {
+  var msg = text || document.getElementById("chat-input").value.trim();
+  if (!msg || isThinking) return;
+  document.getElementById("chat-input").value = "";
+  addUserMsg(msg);
+  isThinking = true;
+  document.getElementById("send-btn").disabled = true;
+  showTyping();
+
+  var done = TODOS.filter(function(t){return todos[t.id];}).map(function(t){return t.label;});
+  var pending = TODOS.filter(function(t){return !todos[t.id];}).map(function(t){return t.label + " (" + t.deadline + ")";});
+  var sys = SYSTEM + "\n\nCOMPLETED: " + (done.join(", ")||"none") + "\nPENDING: " + (pending.join(", ")||"all done!");
+
+  try {
+    var res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 700,
+        system: sys,
+        messages: msgs.map(function(m){return {role:m.role, content:m.content};})
+      })
+    });
+    var data = await res.json();
+    var reply = (data.content||[]).find(function(b){return b.type==="text";});
+    hideTyping();
+    addBotMsg(reply ? reply.text : "Вибач, щось пішло не так.");
+  } catch(e) {
+    hideTyping();
+    addBotMsg("Помилка зєднання. Спробуй ще раз 🙏");
+  }
+  isThinking = false;
+  document.getElementById("send-btn").disabled = false;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");
+}
+
+// ── TODOS ─────────────────────────────────────────
+function toggleTodo(id) {
+  todos[id] = !todos[id];
+  var chk = document.getElementById("chk-" + id);
+  var txt = document.getElementById("txt-" + id);
+  if (todos[id]) {
+    chk.textContent = "✓"; chk.classList.add("done");
+    txt.classList.add("done");
+    var t = TODOS.find(function(t){return t.id===id;});
+    var doneCnt = TODOS.filter(function(t){return todos[t.id];}).length;
+    var pending = TODOS.filter(function(t){return !todos[t.id];});
+    var nextT = pending[0];
+    addBotMsg("Виконано: " + t.label + "!\n\n" + (nextT ? "Наступна задача: " + nextT.label + " (" + nextT.deadline + ")." : "Всі задачі виконано! 🎉") + "\n\nПрогрес: " + doneCnt + "/" + TODOS.length);
+  } else {
+    chk.textContent = ""; chk.classList.remove("done");
+    txt.classList.remove("done");
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  var done = TODOS.filter(function(t){return todos[t.id];}).length + customTodos.filter(function(t){return t.done;}).length;
+  var total = TODOS.length + customTodos.length;
+  var pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById("pct-label").textContent = pct + "%";
+  document.getElementById("progress-fill").style.width = pct + "%";
+}
+
+function addCustomTodo() {
+  var inp = document.getElementById("new-task");
+  var label = inp.value.trim();
+  if (!label) return;
+  customTodos.push({label:label, done:false});
+  inp.value = "";
+  var idx = customTodos.length - 1;
+  var container = document.getElementById("custom-todos");
+  var div = document.createElement("div");
+  div.className = "todo-item";
+  div.id = "custom-" + idx;
+  div.innerHTML = '<div class="todo-check" id="cchk-' + idx + '"></div><div class="todo-text" id="ctxt-' + idx + '">' + escHtml(label) + '</div>';
+  div.onclick = (function(i){return function(){toggleCustom(i);};})(idx);
+  container.appendChild(div);
+  updateProgress();
+}
+
+function toggleCustom(idx) {
+  customTodos[idx].done = !customTodos[idx].done;
+  var chk = document.getElementById("cchk-" + idx);
+  var txt = document.getElementById("ctxt-" + idx);
+  if (customTodos[idx].done) {
+    chk.textContent = "✓"; chk.classList.add("done"); txt.classList.add("done");
+  } else {
+    chk.textContent = ""; chk.classList.remove("done"); txt.classList.remove("done");
+  }
+  updateProgress();
+}
+
+// ── MODALS ────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).style.display = "flex";
+  if (id === "macbook-modal") renderMac(0);
+  if (id === "license-modal") renderLicList();
+}
+
+function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+// MacBook
+var macStep = 0;
+function renderMac(step) {
+  macStep = step;
+  var s = MAC_STEPS[step];
+  var pct = Math.round((step+1)/MAC_STEPS.length*100);
+  document.getElementById("mac-title").textContent = s.emoji + " " + s.title;
+  var html = '<div class="mac-progress"><div class="mac-fill" style="width:' + pct + '%"></div></div>';
+  html += '<div class="mac-step-label">Крок ' + (step+1) + ' з ' + MAC_STEPS.length + '</div>';
+  s.items.forEach(function(item, i) {
+    html += '<div class="mac-item"><div class="mac-num">' + (i+1) + '</div><div class="mac-text">' + escHtml(item) + '</div></div>';
+  });
+  html += '<div class="nav-btns">';
+  html += '<button class="nav-back" ' + (step===0?'disabled':'') + ' onclick="renderMac(' + (step-1) + ')">← Назад</button>';
+  if (step < MAC_STEPS.length-1) {
+    html += '<button class="nav-next" onclick="renderMac(' + (step+1) + ')">Далі →</button>';
+  } else {
+    html += '<button class="nav-next" onclick="macDone()">Готово ✅</button>';
+  }
+  html += '</div>';
+  document.getElementById("mac-body").innerHTML = html;
+}
+
+function macDone() {
+  closeModal("macbook-modal");
+  toggleTodo("macbook");
+}
+
+// License
+var selLic = null;
+var licView = "list";
+var createdTicket = null;
+var licName = "", licEmail = "", licReason = "";
+
+function renderLicList() {
+  licView = "list"; selLic = null; createdTicket = null;
+  document.getElementById("lic-title").textContent = "Вибери ліцензію";
+  var cats = [];
+  LICENSES.forEach(function(l){if(cats.indexOf(l.cat)===-1)cats.push(l.cat);});
+  var html = "";
+  cats.forEach(function(cat) {
+    html += '<div class="lic-cat">' + cat + '</div>';
+    LICENSES.filter(function(l){return l.cat===cat;}).forEach(function(l) {
+      html += '<div class="lic-item" onclick="selectLic(\'' + l.id + '\')">';
+      html += '<div><div class="lic-name">' + l.name + '</div><div class="lic-desc">' + l.desc + '</div></div>';
+      html += '<span style="color:rgba(255,255,255,0.2);font-size:14px">›</span></div>';
+    });
+  });
+  document.getElementById("lic-body").innerHTML = html;
+}
+
+function selectLic(id) {
+  selLic = LICENSES.find(function(l){return l.id===id;});
+  licView = "form";
+  document.getElementById("lic-title").textContent = "Запит: " + selLic.name;
+  var html = '<div style="padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:14px">';
+  html += '<div class="lic-name">' + selLic.name + '</div><div class="lic-desc">' + selLic.cat + '</div></div>';
+  html += '<label class="form-lbl">Твоє ім\'я <span style="color:var(--red)">*</span></label>';
+  html += '<input class="form-inp" id="lic-name-inp" placeholder="Iван Шевченко" value="' + licName + '"/>';
+  html += '<label class="form-lbl">Email <span style="color:var(--red)">*</span></label>';
+  html += '<input class="form-inp" id="lic-email-inp" placeholder="name@solidgate.com" value="' + licEmail + '"/>';
+  html += '<label class="form-lbl">Для чого потрібна</label>';
+  html += '<input class="form-inp" id="lic-reason-inp" placeholder="Новий співробітник..." value="' + licReason + '"/>';
+  html += '<div class="nav-btns"><button class="nav-back" onclick="renderLicList()">← Назад</button>';
+  html += '<button class="nav-next" id="submit-lic" onclick="submitLic()">Відправити →</button></div>';
+  document.getElementById("lic-body").innerHTML = html;
+}
+
+async function submitLic() {
+  licName = document.getElementById("lic-name-inp").value.trim();
+  licEmail = document.getElementById("lic-email-inp").value.trim();
+  licReason = document.getElementById("lic-reason-inp").value.trim();
+  if (!licName || !licEmail) return;
+  var btn = document.getElementById("submit-lic");
+  btn.textContent = "Створюємо..."; btn.disabled = true;
+  try {
+    var res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:"claude-sonnet-4-20250514", max_tokens:400,
+        system:'Create Jira Task in HELPDESK (cloudId:' + CLOUD_ID + '). Summary:"License Request: ' + selLic.name + ' — ' + licName + '". Description:"Employee: ' + licName + '\\nEmail: ' + licEmail + '\\nLicense: ' + selLic.name + '\\nReason: ' + (licReason||"New employee onboarding") + '". Respond ONLY with JSON: {"key":"HELPDESK-xxx","url":"https://solidgate.atlassian.net/browse/HELPDESK-xxx"}',
+        messages:[{role:"user",content:"Create ticket."}],
+        mcp_servers:[{type:"url",url:"https://mcp.atlassian.com/v1/mcp",name:"atlassian"}]
+      })
+    });
+    var data = await res.json();
+    var text = (data.content||[]).filter(function(b){return b.type==="text";}).map(function(b){return b.text;}).join("");
+    try { var m=text.match(/\{[\s\S]*"key"[\s\S]*\}/); if(m) createdTicket=JSON.parse(m[0]); } catch(e){}
+    renderLicDone();
+  } catch(e) { btn.textContent = "Відправити →"; btn.disabled = false; }
+}
+
+function renderLicDone() {
+  document.getElementById("lic-title").textContent = "Готово!";
+  var html = '<div class="success-view">';
+  html += '<div style="font-size:48px;margin-bottom:12px">✅</div>';
+  html += '<div style="font-size:16px;font-weight:600;margin-bottom:8px">Реквест створено!</div>';
+  html += '<div style="font-size:12px;color:var(--gray);line-height:1.6;margin-bottom:20px">Запит на <strong style="color:#fff">' + selLic.name + '</strong> відправлено в HelpDesk.</div>';
+  if (createdTicket) {
+    html += '<a href="' + createdTicket.url + '" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;text-decoration:none;font-size:11px;margin-bottom:16px">Відкрити ' + createdTicket.key + ' ↗</a><br>';
+  }
+  html += '<button onclick="closeModal(\'license-modal\')" style="margin-top:12px;padding:8px 20px;border-radius:9px;border:none;background:var(--green);color:var(--black);font-size:12px;font-weight:600;cursor:pointer">Закрити</button>';
+  html += '</div>';
+  document.getElementById("lic-body").innerHTML = html;
+  addBotMsg("Реквест на " + selLic.name + " відправлено в HelpDesk!" + (createdTicket ? " Тікет: " + createdTicket.key : ""));
+}
+</script>
+</body>
+</html>
